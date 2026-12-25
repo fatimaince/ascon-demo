@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ascon-AEAD128 | Sensor lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f7;color:#132d42;font:17px/1.4 system-ui,sans-serif}main{width:min(1320px,94%);margin:auto;padding:3vh 0}header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:2.5vh}small,.cap{font:700 13px/1.4 system-ui;letter-spacing:1.6px;text-transform:uppercase}small{color:#046e68}h1{font-size:clamp(30px,3.1vw,48px);letter-spacing:-1.6px;margin:1px 0;line-height:1.2}h2{font-size:23px;margin:0 0 20px;letter-spacing:-.6px}button,input{font:inherit;border-radius:9px;padding:11px 13px;border:1px solid #c1cfd8;color:inherit;max-width:100%}input{display:block;width:100%;background:white;margin:6px 0 15px;font-weight:600}button{cursor:pointer;font-weight:650;background:#fff;font-size:16px}button:hover{border-color:#077c77;box-shadow:0 2px 8px #0121}button:focus-visible,input:focus-visible{outline:3px solid #e09a22}button:disabled{cursor:default;opacity:.55}button.main{background:#066961;color:white;border-color:#066961;width:100%}button.main:hover{background:#04544d}.grid{display:grid;grid-template-columns:1fr 1.55fr 1fr;gap:15px}section,details{background:white;border:1px solid #d6dfe6;border-radius:18px;min-width:0;padding:clamp(17px,1.7vw,26px)}section{display:flex;flex-direction:column}h2 b{color:#078277;font:700 15px monospace;margin-right:10px}label,.field{font-size:15px;font-weight:600}.hint,footer{font-size:14px;color:#506979}.wave{width:100%;height:52px;display:block;margin:0 0 20px;background:repeating-linear-gradient(90deg,#edf3f5 0 1px,transparent 1px 20px),repeating-linear-gradient(#edf3f5 0 1px,transparent 1px 13px)}.dark{background:#102d41;color:white;border-color:#102d41}.dark h2 b,.dark .field{color:#78e3d1}.field{display:flex;justify-content:space-between;gap:10px}.field span{font-weight:400;color:#bdcfd9;font-size:14px}.value{font:clamp(16px,1.42vw,21px)/1.35 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;margin:5px 0 14px;padding-bottom:11px;border-bottom:1px solid #375366;white-space:pre-wrap}.value:last-of-type{border:0;margin:5px 0 0}.bottom{margin-top:auto;padding-top:12px}.changed{color:#ffbf79}#verdict{border-radius:12px;background:#edf3f8;padding:17px;margin:4px 0 14px;min-height:126px;overflow-wrap:anywhere}#verdict.ok{background:#ddf6ec;color:#005d4a}#verdict.bad{background:#ffebe6;color:#a02c16}#status{font-size:24px;font-weight:740;display:block;margin:0 0 7px}#explain{margin:0 0 10px}.test{display:flex;margin:15px 0;gap:10px;align-items:center;flex-wrap:wrap}.test button{flex:auto}.test .cap{margin-right:10px}.test button[aria-pressed=true]{color:white;background:#16374d}.test button[aria-pressed=true].edit{background:#9f3e1c}summary{cursor:pointer;font-weight:650}details{padding:14px 21px;border-radius:12px}footer{margin-top:14px}a{color:#065f60}#compare{background:#e1ebf7;border-radius:12px;padding:16px 21px;margin:0 0 13px}code{overflow-wrap:anywhere}#compare code{display:block;font-size:16px}#compare p{margin:6px 0 0}.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 30px}.facts p{margin:10px 0}.facts strong{display:block;color:#066961}
+@media(max-width:1000px){.grid{grid-template-columns:1fr 1.45fr}.grid section:last-child{grid-column:1/-1}#verdict{min-height:0}.test .cap{width:100%}}
+@media(max-width:680px){.grid,.facts{display:block}section{margin-bottom:12px}footer{align-items:start;flex-direction:column}.test{display:grid;grid-template-columns:1fr 1fr}.test .cap{grid-column:1/-1}h1{font-size:28px}header button{font-size:14px;padding:8px}}
+</style>
+<main>
+<header><div><small>Sensor lab &nbsp; / &nbsp; Ascon-AEAD128</small><h1>Can we trust this reading?</h1></div><button id="reset">Reset demo</button></header>
+<div class="grid">
+<section><h2><b>01</b>Sensor</h2>
+<svg class="wave" viewBox="0 0 280 54" aria-hidden="true"><path d="M0 30H27Q35 17 43 30H58L64 38 73 4 81 50 89 30H105Q118 9 131 30H162Q170 17 178 30H193L199 38 208 4 216 50 224 30H240Q253 9 266 30H280" fill="none" stroke="#008778" stroke-width="3.5" stroke-linejoin="round"/></svg>
+<label>Plaintext · P<input id="msg" maxlength="48" value="82 BPM" autocomplete="off"></label>
+<label>Device ID · A<input id="dev" maxlength="24" value="Sensor_01" autocomplete="off"></label>
+<div class="hint" id="hint">The sensor and receiver share a secret 128-bit key.</div>
+<div class="bottom"><button class="main" id="send">Encrypt &amp; send →</button></div></section>
+<section class="dark"><h2><b>02</b>Packet in transit</h2>
+<div class="field">Nonce · N<span>16 bytes</span></div><div class="value" id="nn"></div>
+<div class="field">Associated data · A<span>Visible</span></div><div class="value" id="aa"></div>
+<div class="field">Ciphertext · C<span id="size"></span></div><div class="value" id="cc"></div>
+<div class="field">Authentication tag · T<span>16 bytes</span></div><div class="value" id="tt"></div>
+</section>
+<section><h2><b>03</b>Receiver</h2>
+<div aria-live="polite"><div id="verdict"><span id="status"></span><span id="reading"></span></div><p id="explain"></p></div>
+<div class="bottom"><button class="main" id="verify">Verify &amp; decrypt</button></div>
+</section></div>
+<div class="test"><span class="cap">Try a packet</span>
+<button id="clean">Original</button><button class="edit" id="idchange">Change device ID</button><button class="edit" id="flip">Flip 1 bit in C</button><button class="edit" id="tagchange">Change tag</button><button id="again">New nonce ↻</button></div>
+<div id="compare" hidden><strong>Same key, reading and device ID. Only the nonce input changed.</strong><code id="previous"></code><code id="current"></code><p id="effect"></p></div>
+<details><summary>How Ascon processes this packet</summary>
+<div class="facts">
+<p><strong>1 · Initialization</strong>A fixed 64-bit value, the 128-bit key and the 128-bit nonce fill five 64-bit words. Ascon runs 12 rounds and mixes in the key again.</p>
+<p><strong>2 · Associated data</strong>Each padded header block enters the first 128 bits of the state, followed by 8 rounds. A separate bit marks the transition to the message.</p>
+<p><strong>3 · Encryption</strong>Each full 16-byte block is XORed into the first 128 bits. Ascon outputs the result and runs 8 rounds. Only the actual message bytes of the final padded block are sent.</p>
+<p><strong>4 · Finalization</strong>Ascon mixes in the key, runs 12 rounds and uses the key again to form the tag. The receiver releases plaintext only if verification succeeds.</p>
+</div>
+<p id="counts"></p>
+<p>Each round adds a constant, applies 64 parallel 5-bit S-boxes, then spreads changes using rotations and XOR. The 320-bit state has a 128-bit rate and 192-bit capacity.</p>
+<p>Each new packet uses a fresh counter value under the session key. Reset creates a new key. The receiver here checks authenticity only. Replay protection also needs a record of accepted sequence numbers or equivalent protocol logic.</p>
+<a href="https://csrc.nist.gov/pubs/sp/800/232/final" target="_blank" rel="noopener">NIST SP 800-232, §§ 3–4</a> · <a href="https://github.com/ascon/ascon-c/tree/main/crypto_aead/asconaead128" target="_blank" rel="noopener">Ascon reference tests</a>
+</details>
+<footer><span>Offline classroom demonstration · Synthetic readings only · Educational code, unsuitable for real secrets</span><span id="check"></span></footer>
+</main>
+<script>
+// Classroom implementation of NIST SP 800-232, sections 3 and 4.
+// All words are unsigned 64-bit integers, bytes in little-endian order.
+const bytes = s => new TextEncoder().encode(s)
+const hex = a => Array.from(a,x=>x.toString(16).padStart(2,'0')).join('').toUpperCase()
+const mask=(1n<<64n)-1n
+function rotate(x,n){return (x>>n)|((x<<(64n-n))&mask)}
+function permute(s,n){
+  for(let i=12-n;i<12;i++){
+    let [a,b,c,d,e]=s
+    c ^= BigInt(240-15*i)
+    a^=e; e^=d; c^=b
+    const y=[a^((~b)&c), b^((~c)&d), c^((~d)&e), d^((~e)&a), e^((~a)&b)]
+    y[1]^=y[0]; y[0]^=y[4]; y[3]^=y[2]; y[2]^=mask
+    const rot=[[19n,28n],[61n,39n],[1n,6n],[10n,17n],[7n,41n]]
+    for(let j=0;j<5;j++)s[j]=y[j]^rotate(y[j],rot[j][0])^rotate(y[j],rot[j][1])
+  }
+}
+function ascon(key,nonce,ad,input,tag=null){
+  if(key.length!==16||nonce.length!==16||(tag&&tag.length!==16)) throw Error('Invalid field size')
+  const word=(x,i)=>new DataView(x.buffer,x.byteOffset,x.byteLength).getBigUint64(i,true)
+  const k0=word(key,0), k1=word(key,8)
+  const s=[0x00001000808c0001n,k0,k1,word(nonce,0),word(nonce,8)]
+  permute(s,12)
+  s[3]^=k0; s[4]^=k1
+  const shift=i=>BigInt((i%8)*8)
+  function absorb(i,x){s[(i%16)>>3]^=BigInt(x)<<shift(i)}
+  if(ad.length){
+    for(let i=0;i<ad.length;i++){
+      absorb(i,ad[i])
+      if(i%16===15)permute(s,8)
+    }
+    absorb(ad.length,1);permute(s,8)
+  }
+  s[4]^=1n<<63n
+  const out=new Uint8Array(input.length)
+  for(let i=0;i<input.length;i++){
+    out[i]=input[i]^Number((s[(i%16)>>3]>>shift(i))&255n)
+    absorb(i,tag?out[i]:input[i])
+    if(i%16===15)permute(s,8)
+  }
+  absorb(input.length,1)
+  s[2]^=k0; s[3]^=k1
+  permute(s,12)
+  const t=new Uint8Array(16), v=new DataView(t.buffer)
+  v.setBigUint64(0,s[3]^k0,true); v.setBigUint64(8,s[4]^k1,true)
+  if(!tag)return {ct:out,tag:t}
+  let diff=0
+  for(let i=0;i<16;i++)diff|=tag[i]^t[i]
+  if(diff){out.fill(0);return null}
+  return out
+}
+const $=id=>document.getElementById(id)
+const put=(id,s)=>$(id).textContent=s
+let key,counter,packet,mode,wire
+function show(style,title,line,note){
+ $('verdict').className=style;put('status',title);put('reading',line);put('explain',note)
+}
+function select(m){
+ mode=m
+ const {ad,ct,tag,n}=packet
+ wire={ad,ct:ct.slice(),tag:tag.slice(),n}
+ if(m==='idchange')wire.ad=ad.endsWith('1')?ad.slice(0,-1)+'2':ad+'1'
+ if(m==='flip')wire.ct[0]^=1
+ if(m==='tagchange')wire.tag[0]^=1
+ for(let [field,what,s] of [['nn','again',hex(n)],['aa','idchange',wire.ad],['cc','flip',hex(wire.ct)],['tt','tagchange',hex(wire.tag)]]){
+  put(field,s);$(field).classList.toggle('changed',m===what)
+ }
+ put('size',ct.length+' byte'+(ct.length===1?'':'s'))
+ for(let x of ['clean','idchange','flip','tagchange','again'])$(x).setAttribute('aria-pressed',String(x===m))
+ $('compare').hidden=m!=='again'
+ show('','Ready to verify','Reading withheld.',{clean:'The original packet is ready. Will the receiver accept it?',idchange:'Only the visible device ID changed. The ciphertext and tag are untouched.',flip:'One bit of the ciphertext changed. The original tag is still attached.',tagchange:'Only the tag changed. Can the receiver trust the reading?',again:'The sensor encrypted the same message with a new nonce. Will this packet pass?'}[m])
+}
+function send(repeat=false){
+ const prev=packet
+ const msg=repeat?prev.msg:$('msg').value,ad=repeat?prev.ad:$('dev').value
+ if(!msg.trim()||!ad.trim()){put('hint','Enter a reading and a device ID before sending.');return}
+ if(repeat){$('msg').value=msg;$('dev').value=ad}
+ const n=new Uint8Array(16)
+ new DataView(n.buffer).setBigUint64(8,++counter,false)
+ packet={msg,ad,n,...ascon(key,n,bytes(ad),bytes(msg))}
+ put('hint','The sensor and receiver share a secret 128-bit key.')
+ const a=Math.floor(bytes(ad).length/16)+1,b=Math.floor(bytes(msg).length/16)
+ put('counts','For this packet, '+bytes(ad).length+' header bytes and '+bytes(msg).length+' message bytes require 12 + 8 × '+a+' + 8 × '+b+' + 12 = '+(24+8*(a+b))+' permutation rounds for encryption.')
+ select(repeat?'again':'clean')
+ if(repeat){
+  put('previous','Previous C   '+hex(prev.ct));put('current','Current C    '+hex(packet.ct))
+  put('effect','Ciphertext '+(hex(prev.ct)===hex(packet.ct)?'happened to match':'changed')+'. Tag '+(hex(prev.tag)===hex(packet.tag)?'matched':'changed')+'.')
+ }
+}
+function reset(){
+ key=crypto.getRandomValues(new Uint8Array(16));counter=0n
+ $('msg').value='82 BPM';$('dev').value='Sensor_01';send()
+}
+for(const id of ['msg','dev'])$(id).oninput=()=>put('hint','Edits are unsent. Use Encrypt & send to update the packet.')
+$('reset').onclick=reset;$('send').onclick=()=>send();$('again').onclick=()=>send(true)
+for(const id of ['clean','idchange','flip','tagchange'])$(id).onclick=()=>select(id)
+$('verify').onclick=()=>{
+ const p=ascon(key,wire.n,bytes(wire.ad),wire.ct,wire.tag)
+ if(p!==null)show('ok','✓ Accepted',new TextDecoder().decode(p),'The tag matches. The receiver can now use the reading.')
+ else show('bad','✕ Rejected','No plaintext released.',{idchange:'The device ID is visible, but it is authenticated. Changing it invalidates the tag.',flip:'Even one changed bit in the ciphertext makes this packet fail verification.',tagchange:'The received tag does not match the computed tag.'}[mode]||'The tag does not match.')
+}
+const sample=Uint8Array.from({length:16},(_,i)=>i)
+const empty=new Uint8Array()
+if(hex(ascon(sample,sample.map(x=>x+16),empty,empty).tag)==='4F9C278211BEC9316BF68F46EE8B2EC6'){
+ put('check','Reference test 01 passed');reset()
+}else{show('bad','Self-test failed','Do not use this session.','');document.querySelectorAll('button').forEach(b=>b.disabled=true)}
+</script></html>
